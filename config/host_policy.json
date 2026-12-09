@@ -27,7 +27,6 @@
       "references/evaluation.md",
       "references/host_support.md",
       "references/maintenance.md",
-      "references/writing_style.md",
       "scripts/skill_builder_cli.py",
       "scripts/runtime/__init__.py",
       "scripts/runtime/adapters.py",
