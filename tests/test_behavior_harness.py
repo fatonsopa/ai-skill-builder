@@ -1,6 +1,7 @@
 """Optional model-harness safety/provenance controls; no real model is invoked."""
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -46,6 +47,20 @@ class BehaviorHarnessTests(unittest.TestCase):
         path = self.root / 'config.json'
         path.write_text(json.dumps(self.config))
         return harness.run(path, self.root / 'output', executable='fixture-codex')
+
+    def test_cross_provider_config_refuses_before_launch(self):
+        for markers, host in [({"CODEX_THREAD_ID": "codex"}, "claude-code"),
+                              ({"CLAUDECODE": "1"}, "codex")]:
+            with self.subTest(host=host), patch.dict(os.environ, markers, clear=True), patch.object(
+                harness, "run_process"
+            ) as launched:
+                self.config["host"] = host
+                path = self.root / "blocked.json"
+                path.write_text(json.dumps(self.config))
+                with self.assertRaisesRegex(ValueError, "can only start its native model CLI"):
+                    harness.run(path, self.root / "output")
+                launched.assert_not_called()
+                self.assertFalse((self.root / "output").exists())
 
     def test_zero_allowance_makes_no_model_call(self):
         self.config['max_invocations'] = 0

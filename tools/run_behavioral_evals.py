@@ -21,6 +21,7 @@ from repository_files import inventory, copy_repository, skill_name, PRIVATE_DIR
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import behavior_hosts
 from runtime import completion
+from runtime.hosts import require_native_cli
 import record_retention
 
 
@@ -127,7 +128,9 @@ def run(config_path, output, executable=None):
     host = config.get('host', 'codex')
     if host not in {'codex', 'claude-code'}:
         raise ValueError('Select codex or claude-code; unknown hosts cannot fall back to Codex.')
-    executable = executable or ('claude' if host == 'claude-code' else 'codex')
+    provider = 'claude' if host == 'claude-code' else 'codex'
+    require_native_cli(provider)
+    executable = executable or provider
     if output.exists():
         raise ValueError('Preserve earlier attempts; choose a new output directory.')
     subject = (config_path.parent / config['subject']).resolve()

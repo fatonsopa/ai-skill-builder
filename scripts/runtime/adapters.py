@@ -13,12 +13,13 @@ from .contracts import TEXT, obj
 from .workflow import packet, read_state, event
 from evaluate import run_process
 from provider_results import claude_stdout_error
-from .hosts import route
+from .hosts import require_native_cli, route
 
 ENVELOPE = obj({"response_json": TEXT})
 
 
 def command(provider, model, schema_path, output_path):
+    require_native_cli(provider)
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]*", model):
         raise Invalid("Provide an explicit model identifier.")
     if provider == "codex":
