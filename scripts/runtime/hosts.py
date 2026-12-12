@@ -1,4 +1,6 @@
 """Host-native defaults; no provider inferred from credentials or file paths."""
+import os
+
 from .common import Invalid
 
 PLATFORMS = ["chatgpt", "claude", "codex", "claude-code"]
@@ -31,3 +33,14 @@ def route(context=None, provider="host", model=None):
     if not model:
         raise Invalid("An external model invocation needs an explicit model identifier.")
     return {"route": provider, "platform": platform, "model": model, "requires_external_cli": True}
+
+
+def require_native_cli(provider):
+    if os.environ.get("CLAUDECODE") or os.environ.get("CLAUDE_CODE_ENTRYPOINT"):
+        native = "claude"
+    elif os.environ.get("CODEX_THREAD_ID") or os.environ.get("CODEX_SESSION_ID"):
+        native = "codex"
+    else:
+        native = None
+    if native and provider != native:
+        raise Invalid(f"The {native} session can only start its native model CLI.")

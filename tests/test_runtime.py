@@ -2,6 +2,7 @@ import contextlib
 from copy import deepcopy
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -783,6 +784,17 @@ for title, field in [("How to reproduce", "steps"), ("Expected results", "expect
                 self.assertFalse(result["requires_external_cli"])
                 with self.assertRaises(Invalid):
                     route(context, "codex", "some-model")
+
+    def test_native_session_rejects_another_model_cli(self):
+        target = self.root / "proposed.json"
+        cases = [
+            ({"CLAUDECODE": "1", "CODEX_THREAD_ID": "inherited"}, "codex"),
+            ({"CODEX_THREAD_ID": "active"}, "claude"),
+        ]
+        for env, provider in cases:
+            with self.subTest(env=env), patch.dict(os.environ, env, clear=True):
+                with self.assertRaisesRegex(Invalid, "can only start its native model CLI"):
+                    command(provider, "model", target, target)
 
     def test_cross_provider_route_requires_explicit_configuration(self):
         from runtime.hosts import route

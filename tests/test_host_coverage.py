@@ -2,6 +2,7 @@
 from copy import deepcopy
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -17,6 +18,16 @@ from host_coverage import public_delivery_match, digest
 import behavior_hosts
 import run_behavioral_evals as harness
 from repository_files import inventory
+
+
+def fixture_host(host):
+    providers = {
+        "codex": {"CODEX_THREAD_ID": "fixture-codex"},
+        "claude-code": {"CLAUDECODE": "1"},
+    }
+    env = {key: value for key, value in os.environ.items()
+           if key not in ("CODEX_THREAD_ID", "CODEX_SESSION_ID", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")}
+    return patch.dict(os.environ, dict(env, **providers[host]), clear=True)
 
 
 class HostCoverageTests(unittest.TestCase):
@@ -43,7 +54,8 @@ class HostCoverageTests(unittest.TestCase):
             'delivery': {'kind': 'local', 'authority': 'Authored unit fixture only.'}}
         config['completion_policy'] = create(self.root, definition)['policy']
         config_path.write_text(json.dumps(config))
-        return harness.run(config_path, output)
+        with fixture_host(config.get("host", "codex")):
+            return harness.run(config_path, output)
 
     def bundle(self, host, status='pending_review', accepted=True, name=None, model='fixture-model', effort=None):
         folder = self.root / (name or host)
@@ -486,7 +498,8 @@ class NeutralLaunchTests(unittest.TestCase):
         path = self.root / (host + '-config.json')
         path.write_text(json.dumps(config))
         with patch.object(harness.shutil, 'which', return_value='/recording-adapter'), patch.object(harness, 'run_process', side_effect=record):
-            report = harness.run(path, self.root / (host + '-report'), executable='recording-adapter')
+            with fixture_host(host):
+                report = harness.run(path, self.root / (host + '-report'), executable='recording-adapter')
         return recorded, report
 
     def test_t37a_each_host_receives_the_user_file_without_grader_clues(self):
